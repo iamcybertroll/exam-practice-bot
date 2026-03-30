@@ -1,0 +1,21 @@
+<script>
+    
+function subTotal(inputarr) {
+  let n = inputarr.length;
+  let arr = new Array(n).fill(0);
+
+  arr[0] = inputarr[0];
+  for (let i = 1; i < n; i++) {
+    arr[i] = inputarr[i] + arr[i - 1];
+  }
+
+  return arr;
+}
+
+const myNumbers = [5, 2, 10, 3];
+const result = subTotal(myNumbers);
+
+console.log("Original Array:", myNumbers);
+console.log("Subtotal Array:", result); 
+// Output: [5, 7, 17, 20]
+</script>

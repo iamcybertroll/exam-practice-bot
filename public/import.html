@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>Bulk Import Staging</title>
+    <style>
+        :root { --blue: #2c3e50; --success: #27ae60; --danger: #e74c3c; --purple: #8e44ad; --light: #f4f7f6; }
+        body { font-family: sans-serif; background: var(--light); padding: 20px; margin: 0; }
+        .container { max-width: 1000px; margin: auto; background: white; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); padding: 25px; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
+        textarea, input, select { width: 100%; padding: 10px; margin: 5px 0 15px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; transition: 0.2s; }
+        .btn:hover { opacity: 0.9; }
+        .q-card { background: #f8f9fa; border-left: 5px solid var(--purple); padding: 15px; margin-bottom: 20px; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>📥 PDF Staging & Import</h2>
+        <a href="manage.html" class="btn" style="background:var(--blue); text-decoration:none;">← Back to Manage</a>
+    </div>
+
+    <div id="step-1">
+        <h3 style="color: var(--purple);">Step 1: Paste AI JSON</h3>
+        <textarea id="jsonInput" rows="10" placeholder='[ {"chapter": "Mixed", "qNo": 1, "question": "...", "optA": "...", "answer": "A"} ]' style="font-family: monospace;"></textarea>
+        <button class="btn" style="background:var(--purple); width:100%;" onclick="previewData()">Review & Edit Questions →</button>
+    </div>
+
+    <div id="step-2" style="display:none; margin-top: 30px;">
+        <h3 style="color: var(--success);">Step 2: Review, Add Images, and Save</h3>
+        <p style="color: gray; font-size: 14px;">Review the questions below before saving.</p>
+        <div id="preview-container"></div>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn" style="background:var(--success); flex: 2; font-size: 1.1rem;" onclick="saveToDatabase()">💾 Save All to Database</button>
+            <button class="btn" style="background:var(--danger); flex: 1;" onclick="cancelImport()">Cancel / Start Over</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let pendingQuestions = [];
+
+    function previewData() {
+        const rawJson = document.getElementById('jsonInput').value;
+        try {
+            pendingQuestions = JSON.parse(rawJson);
+            if (!Array.isArray(pendingQuestions)) throw new Error("JSON must be an array [...]");
+            
+            renderPreviewCards();
+            document.getElementById('step-1').style.display = 'none';
+            document.getElementById('step-2').style.display = 'block';
+        } catch (err) {
+            alert("Invalid JSON! Please check the format.\n\nError: " + err.message);
+        }
+    }
+
+    function renderPreviewCards() {
+        const container = document.getElementById('preview-container');
+        container.innerHTML = ''; 
+
+        pendingQuestions.forEach((q, index) => {
+            const card = document.createElement('div');
+            card.className = 'q-card';
+            card.innerHTML = `
+                <div class="grid-2">
+                    <div>
+                        <label style="font-size:12px; color:gray; font-weight:bold;">Chapter</label>
+                        <input type="text" id="chap-${index}" value="${q.chapter || 'Uncategorized'}">
+                    </div>
+                    <div>
+                        <label style="font-size:12px; color:gray; font-weight:bold;">Q Number</label>
+                        <input type="number" id="qNo-${index}" value="${q.qNo || ''}">
+                    </div>
+                </div>
+                
+                <label style="font-size:12px; color:gray; font-weight:bold;">Image Filename</label>
+                <input type="text" id="img-${index}" value="${q.image || ''}" placeholder="e.g., diagram.png">
+                
+                <label style="font-size:12px; color:gray; font-weight:bold;">Question Text</label>
+                <textarea id="text-${index}" rows="2">${q.question || ''}</textarea>
+                
+                <div class="grid-4">
+                    <input type="text" id="optA-${index}" value="${q.optA || ''}" placeholder="A">
+                    <input type="text" id="optB-${index}" value="${q.optB || ''}" placeholder="B">
+                    <input type="text" id="optC-${index}" value="${q.optC || ''}" placeholder="C">
+                    <input type="text" id="optD-${index}" value="${q.optD || ''}" placeholder="D">
+                </div>
+                
+                <label style="font-size:12px; color:gray; font-weight:bold;">Correct Answer</label>
+                <select id="ans-${index}">
+                    <option value="A" ${q.answer === 'A' ? 'selected' : ''}>A</option>
+                    <option value="B" ${q.answer === 'B' ? 'selected' : ''}>B</option>
+                    <option value="C" ${q.answer === 'C' ? 'selected' : ''}>C</option>
+                    <option value="D" ${q.answer === 'D' ? 'selected' : ''}>D</option>
+                </select>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    async function saveToDatabase() {
+        const finalData = pendingQuestions.map((_, index) => {
+            return {
+                chapter: document.getElementById(`chap-${index}`).value,
+                qNo: document.getElementById(`qNo-${index}`).value,
+                image: document.getElementById(`img-${index}`).value,
+                question: document.getElementById(`text-${index}`).value,
+                optA: document.getElementById(`optA-${index}`).value,
+                optB: document.getElementById(`optB-${index}`).value,
+                optC: document.getElementById(`optC-${index}`).value,
+                optD: document.getElementById(`optD-${index}`).value,
+                answer: document.getElementById(`ans-${index}`).value
+            };
+        });
+
+        try {
+            const res = await fetch('/api/questions/bulk', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(finalData)
+            });
+            
+            const result = await res.json();
+            if (res.ok) {
+                alert(`Success! ${finalData.length} questions saved to the database.`);
+                window.location.href = 'manage.html'; 
+            } else {
+                alert("Server Error: " + result.error);
+            }
+        } catch (err) {
+            alert("Failed to connect to server.");
+        }
+    }
+
+    function cancelImport() {
+        if(confirm("Are you sure you want to discard these questions?")) {
+            document.getElementById('jsonInput').value = '';
+            document.getElementById('step-2').style.display = 'none';
+            document.getElementById('step-1').style.display = 'block';
+            pendingQuestions = [];
+        }
+    }
+</script>
+</body>
+</html>

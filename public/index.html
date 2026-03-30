@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>Exam Practice Pro</title>
+    <style>
+        :root { --blue: #2c3e50; --success: #27ae60; --danger: #e74c3c; --light: #f4f7f6; }
+        body { font-family: sans-serif; background: var(--light); padding: 20px; margin: 0; }
+        .container { max-width: 800px; margin: auto; background: white; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); overflow: hidden; }
+        .nav { background: var(--blue); padding: 15px; display: flex; justify-content: space-between; align-items: center; color: white; }
+        .content { padding: 25px; }
+        .hidden { display: none; }
+        input, textarea, select { width: 100%; padding: 10px; margin: 5px 0 15px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; background: var(--blue); color: white; }
+        .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .opt-btn { padding: 15px; border: 1px solid #ddd; border-radius: 8px; background: white; text-align: left; cursor: pointer; }
+        .correct { background: var(--success) !important; color: white !important; }
+        .wrong { background: var(--danger) !important; color: white !important; }
+        .q-img { max-width: 100%; height: auto; border-radius: 8px; margin: 15px 0; display: block; }
+        #question-display { white-space: pre-wrap; line-height: 1.5; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="nav">
+        <div>
+            <button class="btn" onclick="showTab('practice')">Practice</button>
+            <button class="btn" style="background:#555" onclick="showTab('add')">Add New</button>
+            <a href="manage.html" class="btn" style="background:#8e44ad; text-decoration:none;">Manage Bank</a>
+        </div>
+        <select id="filterChapter" style="width:150px; margin:0" onchange="filterData()">
+            <option value="all">All Chapters</option>
+            <option value="random">Random Mix</option>
+        </select>
+    </div>
+
+    <div id="tab-practice" class="content">
+        <div id="meta" style="color:gray; font-weight:bold; "></div>
+        <div id="question-display" style="margin-top: 10px;">Loading questions...</div>
+        <div id="image-display"></div>
+        <div id="options-list" class="opt-grid"></div>
+        <div style="margin-top:20px; display:flex; justify-content:space-between">
+            <button class="btn" onclick="move(-1)">← Previous</button>
+            <span id="counter" style="font-weight:bold; align-self:center;">0 / 0</span>
+            <button class="btn" onclick="move(1)">Next →</button>
+        </div>
+    </div>
+
+    <div id="tab-add" class="content hidden">
+        <h2>Add Question</h2>
+        
+        <select id="addChapSelect" onchange="document.getElementById('addCustomChap').style.display = this.value === 'NEW' ? 'block' : 'none'">
+            <option value="">-- Select Chapter --</option>
+            <option value="NEW">+ Add New Chapter</option>
+        </select>
+        <input type="text" id="addCustomChap" placeholder="Enter New Chapter Name" style="display:none; margin-top:-5px;">
+        
+        <input type="number" id="addNo" placeholder="Question Number (e.g., 1)">
+        <input type="text" id="addImg" placeholder="Image Name (e.g., diagram.jpg - Optional)">
+        <textarea id="addText" placeholder="Enter Question"></textarea>
+        <div class="opt-grid">
+            <input type="text" id="addA" placeholder="Opt A"><input type="text" id="addB" placeholder="Opt B">
+            <input type="text" id="addC" placeholder="Opt C"><input type="text" id="addD" placeholder="Opt D">
+        </div>
+        <select id="addAns"><option value="A">Answer: A</option><option value="B">Answer: B</option><option value="C">Answer: C</option><option value="D">Answer: D</option></select>
+        <button class="btn" style="width:100%; background:#27ae60;" onclick="save()">Save Question</button>
+    </div>
+</div>
+
+<script>
+    let allQ = [], currentQ = [], index = 0;
+
+    async function load() {
+        const res = await fetch('/api/questions');
+        allQ = await res.json();
+        
+        const chapters = [...new Set(allQ.map(q => q.chapter).filter(c => c))];
+        const f = document.getElementById('filterChapter');
+        const addSelect = document.getElementById('addChapSelect');
+        
+        const currentFilter = f.value;
+        f.innerHTML = '<option value="all">All Chapters</option><option value="random">Random Mix</option>';
+        addSelect.innerHTML = '<option value="">-- Select Chapter --</option><option value="NEW">+ Add New Chapter</option>';
+        
+        chapters.forEach(c => {
+            f.innerHTML += `<option value="${c}">${c}</option>`;
+            addSelect.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        f.value = currentFilter || 'all';
+        
+        filterData();
+    }
+
+    function filterData() {
+        const val = document.getElementById('filterChapter').value;
+        if (val === 'random') currentQ = [...allQ].sort(() => Math.random() - 0.5);
+        else if (val === 'all') currentQ = [...allQ];
+        else currentQ = allQ.filter(q => q.chapter === val);
+        index = 0; render();
+    }
+
+    function render() {
+        const q = currentQ[index];
+        if(!q) { document.getElementById('question-display').innerText = "No questions found"; return; }
+        
+        document.getElementById('meta').innerText = `${q.chapter} | Q#${q.qNo}`;
+        document.getElementById('question-display').innerText = q.question;
+        
+        const imgCont = document.getElementById('image-display');
+        imgCont.innerHTML = (q.image && q.image.trim() !== "") ? `<img src="/images/${q.image}" class="q-img">` : '';
+        
+        document.getElementById('counter').innerText = `${index + 1} / ${currentQ.length}`;
+        
+        const list = document.getElementById('options-list');
+        list.innerHTML = '';
+        ['A','B','C','D'].forEach(l => {
+            const b = document.createElement('button');
+            b.className = 'opt-btn';
+            
+            // Fix to safely display HTML tags in options
+            const safeText = String(q['opt'+l]).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            b.innerHTML = `<b>${l}:</b> ${safeText}`;
+            
+            b.onclick = () => {
+                Array.from(list.children).forEach(btn => btn.classList.remove('correct', 'wrong'));
+                if(l === q.answer) b.classList.add('correct');
+                else b.classList.add('wrong');
+            };
+            list.appendChild(b);
+        });
+    }
+
+    function move(d) { 
+        if(currentQ.length === 0) return;
+        index = (index + d + currentQ.length) % currentQ.length; 
+        render(); 
+    }
+    
+    function showTab(t) { 
+        document.getElementById('tab-practice').classList.toggle('hidden', t !== 'practice'); 
+        document.getElementById('tab-add').classList.toggle('hidden', t !== 'add'); 
+    }
+
+    async function save() {
+        let chap = document.getElementById('addChapSelect').value;
+        if (chap === 'NEW') chap = document.getElementById('addCustomChap').value;
+        if (!chap) return alert("Please select or enter a chapter!");
+
+        const data = {
+            chapter: chap, 
+            qNo: document.getElementById('addNo').value,
+            image: document.getElementById('addImg').value, 
+            question: document.getElementById('addText').value,
+            optA: document.getElementById('addA').value, 
+            optB: document.getElementById('addB').value,
+            optC: document.getElementById('addC').value, 
+            optD: document.getElementById('addD').value,
+            answer: document.getElementById('addAns').value
+        };
+        
+        await fetch('/api/questions', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+        alert("Question Saved!"); 
+        
+        document.getElementById('addNo').value = '';
+        document.getElementById('addImg').value = '';
+        document.getElementById('addText').value = '';
+        document.getElementById('addA').value = '';
+        document.getElementById('addB').value = '';
+        document.getElementById('addC').value = '';
+        document.getElementById('addD').value = '';
+        document.getElementById('addCustomChap').value = '';
+        document.getElementById('addCustomChap').style.display = 'none';
+        
+        load();
+    }
+    load();
+</script>
+</body>
+</html>
