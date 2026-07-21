@@ -1,0 +1,63 @@
+/* =========================================
+   IMPORT STAGING PAGE STYLES (import.css)
+========================================= */
+
+.import-container { 
+    max-width: 1000px; 
+    padding: 30px; 
+}
+
+.top-bar { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    border-bottom: 1px solid var(--border); 
+    padding-bottom: 20px; 
+    margin-bottom: 25px; 
+}
+
+.top-bar h2 { margin: 0; color: var(--text-main); }
+
+.step-title { color: var(--primary); margin-top: 0; font-size: 1.4em; }
+
+/* The Question Review Cards */
+.q-card { 
+    background: var(--surface); 
+    padding: 25px; 
+    margin-bottom: 25px; 
+    border-radius: 12px; 
+    border: 1px solid var(--border);
+    border-left: 6px solid var(--primary); /* Keeps the colored edge identifier */
+    box-shadow: var(--shadow-sm); 
+    transition: box-shadow 0.2s;
+}
+.q-card:hover { box-shadow: var(--shadow-md); }
+
+/* Layout Grids */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+.grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+
+/* Input Labels */
+.input-label { 
+    display: block; 
+    font-size: 0.85em; 
+    font-weight: 600; 
+    color: var(--text-muted); 
+    margin-bottom: 5px; 
+    text-transform: uppercase; 
+    letter-spacing: 0.5px; 
+}
+
+/* Specific Action Buttons */
+.btn-success { background: var(--success); color: white; box-shadow: var(--shadow-sm); }
+.btn-success:hover { background: #059669; box-shadow: var(--shadow-md); transform: translateY(-1px); }
+
+.btn-danger { background: var(--danger); color: white; box-shadow: var(--shadow-sm); }
+.btn-danger:hover { background: #dc2626; box-shadow: var(--shadow-md); transform: translateY(-1px); }
+
+@media (max-width: 768px) {
+    .import-container { padding: 20px; }
+    .grid-2, .grid-4 { grid-template-columns: 1fr; gap: 10px; }
+    .action-row { flex-direction: column; }
+    .action-row .btn { width: 100%; margin-bottom: 10px; }
+}

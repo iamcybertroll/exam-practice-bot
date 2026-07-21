@@ -1,73 +1,117 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8"><title>Exam Practice Pro</title>
-    <style>
-        :root { --blue: #2c3e50; --success: #27ae60; --danger: #e74c3c; --light: #f4f7f6; }
-        body { font-family: sans-serif; background: var(--light); padding: 20px; margin: 0; }
-        .container { max-width: 800px; margin: auto; background: white; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); overflow: hidden; }
-        .nav { background: var(--blue); padding: 15px; display: flex; justify-content: space-between; align-items: center; color: white; }
-        .content { padding: 25px; }
-        .hidden { display: none; }
-        input, textarea, select { width: 100%; padding: 10px; margin: 5px 0 15px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
-        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; background: var(--blue); color: white; }
-        .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
-        .opt-btn { padding: 15px; border: 1px solid #ddd; border-radius: 8px; background: white; text-align: left; cursor: pointer; }
-        .correct { background: var(--success) !important; color: white !important; }
-        .wrong { background: var(--danger) !important; color: white !important; }
-        .q-img { max-width: 100%; height: auto; border-radius: 8px; margin: 15px 0; display: block; }
-        #question-display { white-space: pre-wrap; line-height: 1.5; }
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Practice Pro</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="container">
     <div class="nav">
-        <div>
-            <button class="btn" onclick="showTab('practice')">Practice</button>
-            <button class="btn" style="background:#555" onclick="showTab('add')">Add New</button>
-            <a href="manage.html" class="btn" style="background:#8e44ad; text-decoration:none;">Manage Bank</a>
+        <div class="nav-buttons">
+            <button class="btn btn-primary" onclick="showTab('practice')">Practice</button>
+            <button class="btn btn-secondary" onclick="showTab('add')">Add New</button>
+            <a href="manage.html" class="btn btn-outline" style="text-decoration:none;">Manage</a>
         </div>
-        <select id="filterChapter" style="width:150px; margin:0" onchange="filterData()">
-            <option value="all">All Chapters</option>
-            <option value="random">Random Mix</option>
+        <select id="filterChapter" style="width:200px; margin:0;" onchange="filterData()">
+            <option value="all">📚 All Chapters</option>
+            <option value="random">⚙️ Custom Mix</option>
         </select>
     </div>
 
     <div id="tab-practice" class="content">
-        <div id="meta" style="color:gray; font-weight:bold; "></div>
-        <div id="question-display" style="margin-top: 10px;">Loading questions...</div>
-        <div id="image-display"></div>
-        <div id="options-list" class="opt-grid"></div>
-        <div style="margin-top:20px; display:flex; justify-content:space-between">
-            <button class="btn" onclick="move(-1)">← Previous</button>
-            <span id="counter" style="font-weight:bold; align-self:center;">0 / 0</span>
-            <button class="btn" onclick="move(1)">Next →</button>
+        
+        <div id="random-settings-panel" class="random-settings hidden">
+            <h3>Configure Your Custom Quiz</h3>
+            <label style="font-weight:600; display:block; margin-bottom:8px;">Questions to Pull:</label>
+            <input type="number" id="randomCount" value="10" min="1" style="width: 100px; margin-bottom:20px;">
+            
+            <label style="font-weight:600; display:block; margin-bottom:8px;">Included Chapters:</label>
+            <div id="random-chapters-list" style="margin-bottom: 20px;"></div>
+            
+            <button class="btn btn-primary" style="font-size: 1.1em; width: 100%;" onclick="generateCustomRandom()">🚀 Start Practice</button>
         </div>
+
+        <div id="quiz-area">
+            <div class="progress-container hidden" id="progress-bar-container">
+                <div class="progress-fill" id="progress-bar"></div>
+            </div>
+
+            <div class="header-info hidden" id="quiz-header">
+                <div id="meta"></div>
+                <div id="score-display">Score: 0%</div>
+            </div>
+
+            <div id="question-display" class="empty-state">
+                Select a mode from the dropdown above to begin.
+            </div>
+            
+            <div id="image-display"></div>
+            <div id="options-list" class="opt-grid"></div>
+            
+            <div class="quiz-nav hidden" id="navigation-buttons">
+                <button class="btn btn-outline" onclick="move(-1)">← Previous</button>
+                <span id="counter" style="font-weight:bold; color: var(--text-muted);">0 / 0</span>
+                <button class="btn btn-primary" onclick="move(1)" id="next-btn">Next →</button>
+            </div>
+        </div>
+
+        <div id="summary-screen" class="summary-card hidden">
+            <h2>Quiz Complete! 🎉</h2>
+            <div class="summary-message" id="summary-msg">Great job putting in the work.</div>
+            <div class="summary-score" id="final-score">0/0</div>
+            <div style="font-weight:bold; color:var(--text-muted); margin-bottom:30px;" id="final-percent">0% Accuracy</div>
+            <button class="btn btn-primary" onclick="filterData()">Restart This Mix</button>
+            <button class="btn btn-outline" onclick="document.getElementById('filterChapter').value='random'; filterData();">Create New Mix</button>
+        </div>
+
     </div>
 
     <div id="tab-add" class="content hidden">
-        <h2>Add Question</h2>
-        
+        <h2 style="margin-top:0;">Add New Question</h2>
         <select id="addChapSelect" onchange="document.getElementById('addCustomChap').style.display = this.value === 'NEW' ? 'block' : 'none'">
             <option value="">-- Select Chapter --</option>
-            <option value="NEW">+ Add New Chapter</option>
+            <option value="NEW">+ Create New Chapter</option>
         </select>
         <input type="text" id="addCustomChap" placeholder="Enter New Chapter Name" style="display:none; margin-top:-5px;">
         
-        <input type="number" id="addNo" placeholder="Question Number (e.g., 1)">
-        <input type="text" id="addImg" placeholder="Image Name (e.g., diagram.jpg - Optional)">
-        <textarea id="addText" placeholder="Enter Question"></textarea>
-        <div class="opt-grid">
-            <input type="text" id="addA" placeholder="Opt A"><input type="text" id="addB" placeholder="Opt B">
-            <input type="text" id="addC" placeholder="Opt C"><input type="text" id="addD" placeholder="Opt D">
+        <div class="opt-grid" style="grid-template-columns: 100px 1fr; gap:10px;">
+            <input type="number" id="addNo" placeholder="Q. No">
+            <input type="text" id="addImg" placeholder="Image Filename (e.g., diagram.jpg - Optional)">
         </div>
-        <select id="addAns"><option value="A">Answer: A</option><option value="B">Answer: B</option><option value="C">Answer: C</option><option value="D">Answer: D</option></select>
-        <button class="btn" style="width:100%; background:#27ae60;" onclick="save()">Save Question</button>
+        
+        <textarea id="addText" placeholder="Type the question here..." rows="3"></textarea>
+        <div class="opt-grid">
+            <input type="text" id="addA" placeholder="Option A"><input type="text" id="addB" placeholder="Option B">
+            <input type="text" id="addC" placeholder="Option C"><input type="text" id="addD" placeholder="Option D">
+        </div>
+        <select id="addAns" style="font-weight:bold;">
+            <option value="A">Correct Answer: A</option>
+            <option value="B">Correct Answer: B</option>
+            <option value="C">Correct Answer: C</option>
+            <option value="D">Correct Answer: D</option>
+        </select>
+        <button class="btn btn-primary" style="width:100%; font-size: 1.1em;" onclick="save()">Save to Question Bank</button>
     </div>
 </div>
 
 <script>
     let allQ = [], currentQ = [], index = 0;
+    let score = 0, answeredQuestions = 0;
+
+    // UI Elements
+    const els = {
+        quizArea: document.getElementById('quiz-area'),
+        summaryScreen: document.getElementById('summary-screen'),
+        randomPanel: document.getElementById('random-settings-panel'),
+        header: document.getElementById('quiz-header'),
+        navBtns: document.getElementById('navigation-buttons'),
+        progressBar: document.getElementById('progress-bar'),
+        progressContainer: document.getElementById('progress-bar-container'),
+        nextBtn: document.getElementById('next-btn'),
+        qDisplay: document.getElementById('question-display')
+    };
 
     async function load() {
         const res = await fetch('/api/questions');
@@ -76,62 +120,194 @@
         const chapters = [...new Set(allQ.map(q => q.chapter).filter(c => c))];
         const f = document.getElementById('filterChapter');
         const addSelect = document.getElementById('addChapSelect');
+        const randomChapList = document.getElementById('random-chapters-list');
         
         const currentFilter = f.value;
-        f.innerHTML = '<option value="all">All Chapters</option><option value="random">Random Mix</option>';
-        addSelect.innerHTML = '<option value="">-- Select Chapter --</option><option value="NEW">+ Add New Chapter</option>';
+        f.innerHTML = '<option value="all">📚 All Chapters</option><option value="random">⚙️ Custom Mix</option>';
+        addSelect.innerHTML = '<option value="">-- Select Chapter --</option><option value="NEW">+ Create New Chapter</option>';
+        randomChapList.innerHTML = '';
         
         chapters.forEach(c => {
             f.innerHTML += `<option value="${c}">${c}</option>`;
             addSelect.innerHTML += `<option value="${c}">${c}</option>`;
+            randomChapList.innerHTML += `<label class="chap-checkbox"><input type="checkbox" value="${c}" checked> ${c}</label>`;
         });
         f.value = currentFilter || 'all';
-        
         filterData();
+    }
+
+    function resetQuizState() {
+        score = 0; answeredQuestions = 0; index = 0;
+        currentQ.forEach(q => { q.userAnswered = false; q.userChoice = null; });
+        els.summaryScreen.classList.add('hidden');
+        els.quizArea.classList.remove('hidden');
+        updateScoreDisplay();
+    }
+
+    function updateScoreDisplay() {
+        const percent = answeredQuestions > 0 ? Math.round((score / answeredQuestions) * 100) : 0;
+        document.getElementById('score-display').innerText = `Score: ${score}/${answeredQuestions} (${percent}%)`;
+        
+        // Update Progress Bar
+        const progress = currentQ.length > 0 ? ((index + 1) / currentQ.length) * 100 : 0;
+        els.progressBar.style.width = `${progress}%`;
     }
 
     function filterData() {
         const val = document.getElementById('filterChapter').value;
-        if (val === 'random') currentQ = [...allQ].sort(() => Math.random() - 0.5);
-        else if (val === 'all') currentQ = [...allQ];
-        else currentQ = allQ.filter(q => q.chapter === val);
-        index = 0; render();
+        
+        if (val === 'random') {
+            els.randomPanel.classList.remove('hidden');
+            els.header.classList.add('hidden');
+            els.navBtns.classList.add('hidden');
+            els.progressContainer.classList.add('hidden');
+            els.summaryScreen.classList.add('hidden');
+            els.quizArea.classList.remove('hidden');
+            
+            els.qDisplay.classList.add('empty-state');
+            els.qDisplay.innerHTML = "<i>Configure your settings above to begin.</i>";
+            
+            document.getElementById('options-list').innerHTML = '';
+            document.getElementById('image-display').innerHTML = '';
+            currentQ = [];
+            return; 
+        } else {
+            els.randomPanel.classList.add('hidden');
+            els.header.classList.remove('hidden');
+            els.navBtns.classList.remove('hidden');
+            els.progressContainer.classList.remove('hidden');
+        }
+
+        if (val === 'all') currentQ = JSON.parse(JSON.stringify(allQ));
+        else currentQ = JSON.parse(JSON.stringify(allQ.filter(q => q.chapter === val)));
+        
+        resetQuizState();
+        if(currentQ.length > 0) render();
+        else {
+            els.qDisplay.classList.add('empty-state');
+            els.qDisplay.innerText = "No questions found in this chapter.";
+        }
+    }
+
+    function generateCustomRandom() {
+        const count = parseInt(document.getElementById('randomCount').value) || 10;
+        const checkedChaps = Array.from(document.querySelectorAll('#random-chapters-list input:checked')).map(cb => cb.value);
+        
+        if (checkedChaps.length === 0) return alert("Please select at least one chapter!");
+
+        let pool = allQ.filter(q => checkedChaps.includes(q.chapter));
+        if (pool.length === 0) return alert("No questions found in the selected chapters.");
+
+        pool.sort(() => Math.random() - 0.5);
+        currentQ = JSON.parse(JSON.stringify(pool.slice(0, count))); 
+        
+        els.randomPanel.classList.add('hidden');
+        els.header.classList.remove('hidden');
+        els.navBtns.classList.remove('hidden');
+        els.progressContainer.classList.remove('hidden');
+        
+        resetQuizState();
+        render();
+        document.getElementById('meta').innerText = `🎯 Custom Mix | ${currentQ.length} Questions`;
+    }
+
+    function showSummary() {
+        els.quizArea.classList.add('hidden');
+        els.summaryScreen.classList.remove('hidden');
+        
+        const percent = Math.round((score / currentQ.length) * 100);
+        document.getElementById('final-score').innerText = `${score} / ${currentQ.length}`;
+        document.getElementById('final-percent').innerText = `${percent}% Accuracy`;
+        
+        let msg = "Keep practicing!";
+        if (percent >= 90) msg = "Outstanding! You've mastered this material. 🏆";
+        else if (percent >= 75) msg = "Great job! You're really getting the hang of it. ⭐";
+        else if (percent >= 50) msg = "Good effort! A little more review and you'll be set. 📚";
+        
+        document.getElementById('summary-msg').innerText = msg;
     }
 
     function render() {
-        const q = currentQ[index];
-        if(!q) { document.getElementById('question-display').innerText = "No questions found"; return; }
+        if(currentQ.length === 0) return;
         
-        document.getElementById('meta').innerText = `${q.chapter} | Q#${q.qNo}`;
-        document.getElementById('question-display').innerText = q.question;
+        const q = currentQ[index];
+        updateScoreDisplay(); 
+        
+        els.qDisplay.classList.remove('empty-state');
+        
+        if (index === currentQ.length - 1) {
+            els.nextBtn.innerText = "Finish Quiz 🏁";
+            els.nextBtn.style.background = "var(--success)";
+        } else {
+            els.nextBtn.innerText = "Next →";
+            els.nextBtn.style.background = "var(--primary)";
+        }
+        
+        if (document.getElementById('filterChapter').value !== 'random') {
+            document.getElementById('meta').innerText = `📖 ${q.chapter} | Q#${q.qNo}`;
+        }
+        
+        els.qDisplay.innerText = q.question;
         
         const imgCont = document.getElementById('image-display');
         imgCont.innerHTML = (q.image && q.image.trim() !== "") ? `<img src="/images/${q.image}" class="q-img">` : '';
-        
         document.getElementById('counter').innerText = `${index + 1} / ${currentQ.length}`;
         
         const list = document.getElementById('options-list');
         list.innerHTML = '';
+        
         ['A','B','C','D'].forEach(l => {
             const b = document.createElement('button');
             b.className = 'opt-btn';
+            b.dataset.letter = l; 
             
-            // Fix to safely display HTML tags in options
             const safeText = String(q['opt'+l]).replace(/</g, "&lt;").replace(/>/g, "&gt;");
-            b.innerHTML = `<b>${l}:</b> ${safeText}`;
+            b.innerHTML = `<b>${l}</b> ${safeText}`;
             
-            b.onclick = () => {
-                Array.from(list.children).forEach(btn => btn.classList.remove('correct', 'wrong'));
-                if(l === q.answer) b.classList.add('correct');
-                else b.classList.add('wrong');
-            };
+            if (q.userAnswered) {
+                b.disabled = true;
+                b.style.cursor = "default";
+                if (l === q.answer) b.classList.add('correct');
+                else if (l === q.userChoice) b.classList.add('wrong');
+            } else {
+                b.onclick = () => {
+                    if (q.userAnswered) return; 
+                    q.userAnswered = true;
+                    q.userChoice = l;
+                    answeredQuestions++;
+                    
+                    if(l === q.answer) {
+                        b.classList.add('correct');
+                        score++;
+                    } else {
+                        b.classList.add('wrong');
+                        const correctBtn = Array.from(list.children).find(btn => btn.dataset.letter === q.answer);
+                        if(correctBtn) correctBtn.classList.add('correct');
+                    }
+                    
+                    Array.from(list.children).forEach(btn => { btn.disabled = true; btn.style.cursor = "default"; });
+                    updateScoreDisplay();
+                };
+            }
             list.appendChild(b);
         });
     }
 
     function move(d) { 
         if(currentQ.length === 0) return;
+        
+        if (d === 1 && index === currentQ.length - 1) {
+            showSummary();
+            return;
+        }
+        
         index = (index + d + currentQ.length) % currentQ.length; 
+        
+        const content = els.qDisplay.parentElement;
+        content.style.animation = 'none';
+        content.offsetHeight;
+        content.style.animation = 'fadeIn 0.3s ease';
+        
         render(); 
     }
     
@@ -146,30 +322,18 @@
         if (!chap) return alert("Please select or enter a chapter!");
 
         const data = {
-            chapter: chap, 
-            qNo: document.getElementById('addNo').value,
-            image: document.getElementById('addImg').value, 
-            question: document.getElementById('addText').value,
-            optA: document.getElementById('addA').value, 
-            optB: document.getElementById('addB').value,
-            optC: document.getElementById('addC').value, 
-            optD: document.getElementById('addD').value,
+            chapter: chap, qNo: document.getElementById('addNo').value,
+            image: document.getElementById('addImg').value, question: document.getElementById('addText').value,
+            optA: document.getElementById('addA').value, optB: document.getElementById('addB').value,
+            optC: document.getElementById('addC').value, optD: document.getElementById('addD').value,
             answer: document.getElementById('addAns').value
         };
         
         await fetch('/api/questions', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
-        alert("Question Saved!"); 
+        alert("✅ Question Saved Successfully!"); 
         
-        document.getElementById('addNo').value = '';
-        document.getElementById('addImg').value = '';
-        document.getElementById('addText').value = '';
-        document.getElementById('addA').value = '';
-        document.getElementById('addB').value = '';
-        document.getElementById('addC').value = '';
-        document.getElementById('addD').value = '';
-        document.getElementById('addCustomChap').value = '';
+        ['addNo','addImg','addText','addA','addB','addC','addD','addCustomChap'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('addCustomChap').style.display = 'none';
-        
         load();
     }
     load();
